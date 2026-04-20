@@ -3,7 +3,7 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { OsintResult, SearchType, GroundingSource, OsintReportData } from "../types";
 
 const getApiKey = (): string => {
-  const key = process.env.API_KEY;
+  const key = process.env.API_KEY || process.env.GEMINI_API_KEY;
   if (!key) {
     console.error("API_KEY is missing from environment variables.");
     throw new Error("API configuration error: Key missing.");
@@ -55,9 +55,9 @@ export const performOsintLookup = async (
     5. A risk-level based on digital footprint depth.`;
 
   try {
-    // Upgraded to gemini-3.1-pro-preview for complex reasoning task as per guidelines
+    // Using gemini-2.0-flash for speed and reliability in tool-use tasks
     const response = await ai.models.generateContent({
-      model: 'gemini-3.1-pro-preview',
+      model: 'gemini-2.0-flash',
       contents: prompt,
       config: {
         systemInstruction: systemInstruction,
@@ -118,7 +118,6 @@ export const performOsintLookup = async (
       }
     });
 
-    // Accessing response text using the .text property (not method) as required
     const candidate = response.candidates?.[0];
     if (candidate?.finishReason === 'SAFETY') {
       throw new Error("Scan blocked by safety filters.");
@@ -129,19 +128,33 @@ export const performOsintLookup = async (
     
     let text = response.text || '{}';
     text = text.trim();
-    if (text.startsWith('```json')) {
-      text = text.replace(/^```json\n/, '').replace(/\n```$/, '');
-    } else if (text.startsWith('```')) {
-      text = text.replace(/^```\n/, '').replace(/\n```$/, '');
-    }
     
+    // Improved JSON cleaning to handle potential citations [1], [2], etc.
+    // and common model artifacts when search grounding is active
+    const cleanText = (str: string) => {
+      let cleaned = str;
+      // Remove Markdown blocks if present
+      if (cleaned.startsWith('```json')) {
+        cleaned = cleaned.replace(/^```json\n?/, '').replace(/\n?```$/, '');
+      } else if (cleaned.startsWith('```')) {
+        cleaned = cleaned.replace(/^```\n?/, '').replace(/\n?```$/, '');
+      }
+
+      // Remove common grounding citations like [1], [2] that break JSON
+      cleaned = cleaned.replace(/\[\d+\]/g, '');
+
+      return cleaned.trim();
+    };
+
     let data: OsintReportData;
     
     const parseJSON = (str: string) => {
+      const cleaned = cleanText(str);
       try {
-        return JSON.parse(str);
+        return JSON.parse(cleaned);
       } catch (e) {
-        let fixed = str.trim();
+        console.warn("Standard JSON parse failed, attempting recovery...", e);
+        let fixed = cleaned;
         if (fixed.endsWith(',')) fixed = fixed.slice(0, -1);
         
         const endings = [
@@ -161,7 +174,7 @@ export const performOsintLookup = async (
     };
 
     try {
-      const parsed = parseJSON(text || '{}');
+      const parsed = parseJSON(text);
       data = {
         ...parsed,
         matches: Array.isArray(parsed.matches) ? parsed.matches : [],
@@ -171,12 +184,11 @@ export const performOsintLookup = async (
         globalAnalysis: parsed.globalAnalysis || 'Analysis unavailable.'
       };
     } catch (e) {
-      console.error("JSON Parse Error:", e);
+      console.error("Critical JSON Parse Error:", e, "Raw text:", text);
       throw new Error("Failed to parse intelligence data.");
     }
 
     const sources: GroundingSource[] = [];
-    // Extracting grounding sources from candidates as required when using googleSearch tool
     const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
     if (chunks) {
       chunks.forEach((chunk: any) => {
