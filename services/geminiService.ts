@@ -1,5 +1,5 @@
 
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 import { OsintResult, SearchType, GroundingSource, OsintReportData } from "../types";
 
 const getApiKey = (): string => {
@@ -31,6 +31,12 @@ export const performOsintLookup = async (
     3. **Identity Verification**: Match names discovered from phone/email lookups against property records (Zillow, County Assessor) to confirm residency.
     4. **Digital Signature Analysis**: Analyze the presence of the target on platforms (Facebook, Instagram, LinkedIn, GitHub, TikTok) and populate the "discoveryMatrix".
 
+    NOISE REDUCTION PROTOCOL (STRICT):
+    - Prioritize cross-referenced data. If a signal only appears once without corroboration, flag it with low reliability or discard if generic.
+    - Discard results that are clearly not the target (e.g., common name mismatch in location).
+    - Ensure all links are active and relevant to the specific target.
+    - Focus on high-fidelity, reliable data sources and official registries.
+
     STRICT OUTPUT RULES:
     - Every match MUST have a verificationStatus.
     - Every match MUST have a reliabilityScore (0-100).
@@ -52,7 +58,9 @@ export const performOsintLookup = async (
     2. Associated People (Relatives/Known Associates).
     3. The "Discovery Matrix" (Presence on Facebook, LinkedIn, X, IG, GitHub).
     4. Any public data exposure (Breaches, Leaks).
-    5. A risk-level based on digital footprint depth.`;
+    5. A risk-level based on digital footprint depth.
+
+    REQUIREMENT: Find real info from all available free sources and reliable data. Minimize noise and prioritize factual consistency. Use your reasoning capabilities to filter out unrelated individuals with similar names.`;
 
   try {
     // Upgraded to gemini-3.1-pro-preview for complex reasoning task as per guidelines
@@ -64,6 +72,10 @@ export const performOsintLookup = async (
         tools: [{ googleSearch: {} }],
         responseMimeType: 'application/json',
         maxOutputTokens: 8192,
+        thinkingConfig: {
+          includeThoughts: true,
+          thinkingLevel: ThinkingLevel.MEDIUM
+        },
         responseSchema: {
           type: Type.OBJECT,
           properties: {
