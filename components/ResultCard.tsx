@@ -26,7 +26,9 @@ interface ResultCardProps {
 
 const ResultCard: React.FC<ResultCardProps> = ({ result, type }) => {
   const { data, sources = [] } = result;
-  const matches = data?.matches || [];
+
+  // Filter out low-confidence results to reduce noise
+  const matches = (data?.matches || []).filter(m => m.reliabilityScore >= 40);
   const associatedPeople = data?.associatedPeople || [];
 
   const getRiskColor = (level: string) => {
