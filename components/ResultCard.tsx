@@ -62,6 +62,25 @@ const ResultCard: React.FC<ResultCardProps> = ({ result, type }) => {
     return <GenericSocialIcon className="w-3.5 h-3.5" />;
   };
 
+  const sanitizeUrl = (url: string) => {
+    if (!url) return '#';
+    try {
+      const parsed = new URL(url);
+      return ['http:', 'https:'].includes(parsed.protocol) ? url : 'about:blank';
+    } catch (e) {
+      return 'about:blank';
+    }
+  };
+
+  const getSafeHostname = (url: string) => {
+    try {
+      const hostname = new URL(url).hostname;
+      return hostname || 'external-node';
+    } catch (e) {
+      return 'external-node';
+    }
+  };
+
   return (
     <div className="w-full animate-fade-in-up">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
@@ -164,7 +183,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ result, type }) => {
                     <span className="text-[8px] text-slate-500 uppercase font-black block">Digital Signature Nodes</span>
                     <div className="grid grid-cols-1 gap-2">
                        {match.socials && match.socials.length > 0 ? match.socials.map((link, lIdx) => (
-                          <a key={lIdx} href={link} target="_blank" rel="noopener" className="flex items-center justify-between p-2.5 bg-slate-900/60 rounded-xl border border-slate-800 hover:border-cyan-500/50 transition-all group/node">
+                          <a key={lIdx} href={sanitizeUrl(link)} target="_blank" rel="noopener" className="flex items-center justify-between p-2.5 bg-slate-900/60 rounded-xl border border-slate-800 hover:border-cyan-500/50 transition-all group/node">
                             <span className="text-[10px] text-cyan-400 font-bold truncate pr-4">{link.replace(/^https?:\/\/(www\.)?/, '')}</span>
                             <ExternalLinkIcon className="w-3 h-3 text-slate-700 group-hover/node:text-cyan-400" />
                           </a>
@@ -197,12 +216,12 @@ const ResultCard: React.FC<ResultCardProps> = ({ result, type }) => {
               </h3>
               <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
                 {sources.map((source, index) => (
-                  <a key={index} href={source.uri} target="_blank" rel="noopener" className="block p-4 rounded-xl bg-slate-900/60 border border-slate-800 hover:border-cyan-500/50 transition-all group">
+                  <a key={index} href={sanitizeUrl(source.uri)} target="_blank" rel="noopener" className="block p-4 rounded-xl bg-slate-900/60 border border-slate-800 hover:border-cyan-500/50 transition-all group">
                     <div className="flex justify-between items-start mb-1">
                       <span className="text-xs text-cyan-400 font-bold line-clamp-2 pr-2">{source.title}</span>
                       <ExternalLinkIcon className="w-3 h-3 text-slate-700 flex-shrink-0 group-hover:text-cyan-400" />
                     </div>
-                    <span className="text-[9px] text-slate-600 font-mono font-black uppercase">{new URL(source.uri).hostname}</span>
+                    <span className="text-[9px] text-slate-600 font-mono font-black uppercase">{getSafeHostname(source.uri)}</span>
                   </a>
                 ))}
               </div>
