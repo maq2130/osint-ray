@@ -34,6 +34,7 @@ export interface IndividualMatch {
   relatives?: string[];
   phoneSocialDiscovery?: string[]; 
   emailBreaches?: string[];
+  evidence?: string;
   discoveryMatrix?: PlatformHit[]; // Track real-time hits across platforms
 }
 

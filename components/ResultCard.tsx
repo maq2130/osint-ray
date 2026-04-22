@@ -128,7 +128,14 @@ const ResultCard: React.FC<ResultCardProps> = ({ result, type }) => {
                   <div className="space-y-5">
                     <div>
                       <span className="text-[8px] text-slate-500 uppercase font-black block mb-2">Dossier Summary</span>
-                      <p className="text-xs text-slate-300 leading-relaxed italic">"{match.summary}"</p>
+                      <p className="text-xs text-slate-300 leading-relaxed italic mb-4">"{match.summary}"</p>
+
+                      {match.evidence && (
+                        <div className="mt-4 p-3 bg-cyan-500/5 border border-cyan-500/10 rounded-xl">
+                          <span className="text-[8px] text-cyan-400 uppercase font-black block mb-1">Corroborating Evidence</span>
+                          <p className="text-[10px] text-slate-400 leading-relaxed">{match.evidence}</p>
+                        </div>
+                      )}
                     </div>
 
                     {/* Discovery Matrix */}
