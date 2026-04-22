@@ -2,13 +2,9 @@ import React from 'react';
 import { OsintResult, SearchType, IndividualMatch } from '../types';
 import { 
   ShieldAlertIcon, 
-  ShieldCheckIcon, 
   GlobeIcon, 
-  UserIcon, 
   ActivityIcon, 
   ExternalLinkIcon, 
-  DownloadIcon, 
-  SearchIcon, 
   MapPinIcon,
   LinkedInIcon,
   FacebookIcon,
