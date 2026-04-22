@@ -22,11 +22,19 @@ export const performOsintLookup = async (
     You are OSINT-RAY CORE v3.0, a real-time intelligence aggregator. 
     You DO NOT simulate. You PERFORM active triangulation using your integrated Google Search tool to crawl public records, social indices, and data broker caches.
 
+    DATA INTEGRITY & CROSS-REFERENCING:
+    - Prioritize veracity over quantity. Cross-reference data points (e.g., name + phone, name + location) across at least two independent sources.
+    - Resolve conflicting information by weighting recent public records higher than old social media data.
+    - Identify unique identifiers (middle names, specific employer names, unique handles) to distinguish between individuals with similar names.
+    - Provide a specific "evidence" string for each match, explaining the corroboration found.
+
     EXECUTION PROTOCOLS:
-    1. **Live Dorking**: Use specific search operators for the target:
-       - Emails: "site:linkedin.com/in/ 'email'", "site:facebook.com 'email'", "site:twitter.com 'email'".
-       - Phone: "site:fastpeoplesearch.com 'phone'", "site:truepeoplereach.com 'phone'", "intitle:'phone' public record".
-       - Usernames: Crawl across GitHub, Instagram, Twitter, LinkedIn to find handle reuse.
+    1. **Target-Specific Recons**:
+       - **PHONE**: Dork "site:truepeoplereach.com 'phone'", "site:fastpeoplesearch.com 'phone'", and search for the number in quotes on social media bios and public PDF documents (resumes, directories).
+       - **EMAIL**: Use "site:linkedin.com 'email'", "site:github.com 'email'", and check for associated Gravatar or social profiles.
+       - **NAME**: Search for the full name combined with city, state, or potential employer. Use "site:peekyou.com 'name'", "site:whitepages.com 'name'".
+       - **ADDRESS**: Reverse lookup using property tax records, Zillow history, and neighboring unit residents to confirm occupancy.
+       - **SOCIAL_MEDIA**: Track handle reuse across major platforms using "site:instagram.com 'handle'", "site:twitter.com 'handle'", "site:github.com 'handle'".
     2. **Public Record Extraction**: Aggressively extract data from public indexing of sites like TruthFinder, FastPeopleSearch, and ClustrMaps.
     3. **Identity Verification**: Match names discovered from phone/email lookups against property records (Zillow, County Assessor) to confirm residency.
     4. **Digital Signature Analysis**: Analyze the presence of the target on platforms (Facebook, Instagram, LinkedIn, GitHub, TikTok) and populate the "discoveryMatrix".
@@ -47,20 +55,24 @@ export const performOsintLookup = async (
     TYPE: ${type}
     
     ACTION: Perform real-time cross-platform resolution. Use your search tool to hit indices of TruthFinder, Spokeo, FastPeopleSearch, and social platforms.
+    Identify and weigh unique identifiers like middle names, birth dates, or specific career paths to resolve conflicting data.
     Map out:
-    1. The definitive Identity (Name, Age, Location history).
+    1. The definitive Identity (Name, Age, Location history). Provide corroborating evidence for why this specific identity matches the target.
     2. Associated People (Relatives/Known Associates).
     3. The "Discovery Matrix" (Presence on Facebook, LinkedIn, X, IG, GitHub).
     4. Any public data exposure (Breaches, Leaks).
     5. A risk-level based on digital footprint depth.`;
 
   try {
-    // Upgraded to gemini-3.1-pro-preview for complex reasoning task as per guidelines
     const response = await ai.models.generateContent({
-      model: 'gemini-3.1-pro-preview',
+      model: 'gemini-2.0-flash',
       contents: prompt,
       config: {
         systemInstruction: systemInstruction,
+        thinkingConfig: {
+          includeThoughts: true,
+          thinkingLevel: 'HIGH'
+        },
         tools: [{ googleSearch: {} }],
         responseMimeType: 'application/json',
         maxOutputTokens: 8192,
@@ -89,6 +101,7 @@ export const performOsintLookup = async (
                     enum: ['VERIFIED_PUBLIC_RECORD', 'INFERRED_FROM_WEB', 'PROBABILISTIC_MATCH', 'NOT_FOUND']
                   },
                   summary: { type: Type.STRING },
+                  evidence: { type: Type.STRING },
                   contributingSources: { type: Type.ARRAY, items: { type: Type.STRING } },
                   aliases: { type: Type.ARRAY, items: { type: Type.STRING } },
                   relatives: { type: Type.ARRAY, items: { type: Type.STRING } },
